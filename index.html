@@ -185,11 +185,11 @@ for(let i=0;i<n;i++){const y=(1-2*(i+.5)/n)*.9,r=Math.sqrt(1-y*y),t=i*2.4+ay,x=M
 a[i].style.transform=`translate(${x*R}px,${Y*(c.clientHeight/2-48)}px) scale(${.5+k*.6})`;a[i].style.opacity=.35+k*.65;a[i].style.zIndex=Math.round(k*100)}}
 requestAnimationFrame(spin)})()})();
 </script><button id="fab" hidden aria-label="قائمة المدير">👑</button><div id="dial" hidden></div><script>
-(()=>{const items=[['➕','منتج جديد','إضافة'],['📦','المنتجات','المنتجات'],['🧾','الطلبيات','الطلبيات'],['🚚','التوصيل','شركات'],['👥','العمال','العمال'],['🏷️','الماركات','أنواع'],['✈️','تيليجرام','تيليجرام']];
+(()=>{const items=[['➕','منتج جديد','إضافة'],['📦','المنتجات','المنتجات'],['🧾','الطلبيات','الطلبيات'],['🚚','التوصيل','شركات'],['👥','العمال','العمال'],['🏷️','الماركات','أنواع'],['✈️','تيليجرام','تيليجرام'],['💰','المالية','fin']];
 const pt=(r,a)=>(200+r*Math.cos(a))+' '+(200+r*Math.sin(a)),n=items.length,w=2*Math.PI/n;
 function draw(){dial.innerHTML='<svg viewBox="0 0 400 400">'+items.map((it,i)=>{const a=-Math.PI/2+i*w-w/2+.02,b=a+w-.04,m=(a+b)/2,[x,y]=pt(137,m).split(' ').map(Number);return`<g data-k="${it[2]}"><path d="M${pt(190,a)}A190 190 0 0 1 ${pt(190,b)}L${pt(85,b)}A85 85 0 0 0 ${pt(85,a)}Z"/><text x="${x}" y="${y-6}" style="font-size:22px">${it[0]}</text><text x="${x}" y="${y+18}">${it[1]}</text></g>`}).join('')+`<circle cx="200" cy="200" r="76" fill="#14020a" stroke="#d4af37"/><text x="200" y="205" style="font-size:40px;fill:#f0c75e">${D.orders.length}</text><text x="200" y="232">طلبية</text></svg>`}
 fab.onclick=()=>{draw();dial.hidden=!dial.hidden};
-dial.onclick=ev=>{const g=ev.target.closest('g');dial.hidden=true;if(!g)return;location.hash='admin';setTimeout(()=>{let t;document.querySelectorAll('#m details').forEach(d=>{d.open=d.querySelector('summary').textContent.includes(g.dataset.k);if(d.open)t=d});if(t)t.scrollIntoView({block:'center'})},80)};
+dial.onclick=ev=>{const g=ev.target.closest('g');dial.hidden=true;if(!g)return;location.hash='admin';const k=g.dataset.k;A.tab(k=='fin'?'fin':k=='الطلبيات'?'orders':'manage');setTimeout(()=>{let t;document.querySelectorAll('#m details').forEach(d=>{d.open=d.querySelector('summary').textContent.includes(g.dataset.k);if(d.open)t=d});if(t)t.scrollIntoView({block:'center'})},80)};
 setInterval(()=>{fab.hidden=!auth;if(!auth)dial.hidden=true},400)})();
 </script><style>
 .adm{background:#0007;backdrop-filter:blur(12px);border:1px solid #fff2;border-radius:20px;padding:12px}
@@ -207,7 +207,7 @@ dialog{background:#160306;color:#fff3d6;border:1px solid var(--g);border-radius:
 (()=>{
 const old=V.admin,ST={wait:'لم تتأكد',ok:'مؤكدة',got:'استلمها',back:'مرتجعة'},TY={sale:'بيع في المحل',flexy:'ربح الفليكسي',cogs:'رأس مال السلع المباعة',salary:'أجور العمال',ads:'سبونسور وترويج',rent:'كراء',bills:'فواتير',ship:'توصيل وتغليف',loss:'خسارة مرتجع',other:'مصاريف أخرى'};
 let tab='home',F=null,loading=false;
-const iso=x=>new Date(x-new Date(x).getTimezoneOffset()*6e4).toISOString().slice(0,10),money=v=>Math.round(v).toLocaleString('en')+' DA',num=t=>String(t).replace(/\D/g,'').replace(/^213/,'0');
+const iso=x=>{const t=new Date(x);return new Date(t-t.getTimezoneOffset()*6e4).toISOString().slice(0,10)},money=v=>Math.round(v).toLocaleString('en')+' DA',num=t=>String(t).replace(/\D/g,'').replace(/^213/,'0');
 const bad=o=>o.status!='back'&&D.orders.some(x=>x.status=='back'&&num(x.phone)==num(o.phone));
 const income=x=>x.type=='sale'||x.type=='flexy';
 function calc(pre){const o=D.orders.filter(x=>x.status=='got'&&iso(x.created_at).startsWith(pre)).reduce((a,x)=>a+ +x.total,0),f=F||[],s=o+f.filter(x=>x.d.startsWith(pre)&&income(x)).reduce((a,x)=>a+ +x.amount,0),c=f.filter(x=>x.d.startsWith(pre)&&!income(x)).reduce((a,x)=>a+ +x.amount,0);return{s,c,net:s-c}}
