@@ -191,4 +191,49 @@ function draw(){dial.innerHTML='<svg viewBox="0 0 400 400">'+items.map((it,i)=>{
 fab.onclick=()=>{draw();dial.hidden=!dial.hidden};
 dial.onclick=ev=>{const g=ev.target.closest('g');dial.hidden=true;if(!g)return;location.hash='admin';setTimeout(()=>{let t;document.querySelectorAll('#m details').forEach(d=>{d.open=d.querySelector('summary').textContent.includes(g.dataset.k);if(d.open)t=d});if(t)t.scrollIntoView({block:'center'})},80)};
 setInterval(()=>{fab.hidden=!auth;if(!auth)dial.hidden=true},400)})();
-</script></body></html>
+</script><style>
+.adm{background:#0007;backdrop-filter:blur(12px);border:1px solid #fff2;border-radius:20px;padding:12px}
+.adm .glass,.adm details,.adm input,.adm select,.adm table,.adm .k,.adm .ring,.adm h2{background:#0009!important}
+.adm .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.adm .tabs button{white-space:nowrap}.adm .tabs .on{outline:2px solid var(--g)}
+.k{border-radius:12px;padding:10px;border:1px solid #ffffff22}.k b{display:block;font-size:1.3rem;color:var(--g)}
+.adm .o{text-align:center;cursor:pointer}.o svg{width:44px;height:44px;fill:var(--g)}
+.adm .wait{box-shadow:0 0 14px #e8c46a!important}.adm .ok{box-shadow:0 0 8px #fff!important}.adm .got{box-shadow:0 0 14px #4fd68a!important}.adm .back,.adm .bad{box-shadow:0 0 16px #ff4d5e!important}
+.pie{width:120px;height:120px;border-radius:50%;margin:8px auto}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal button{padding:6px 0;font-size:.8rem}
+.adm table{width:100%;border-collapse:collapse}.adm td{padding:6px;border-bottom:1px solid #fff2}
+dialog{background:#160306;color:#fff3d6;border:1px solid var(--g);border-radius:16px;width:min(92vw,400px)}dialog::backdrop{background:#000b}dialog button{margin:3px}
+</style>
+<dialog id="dg"></dialog>
+<script>
+(()=>{
+const old=V.admin,ST={wait:'لم تتأكد',ok:'مؤكدة',got:'استلمها',back:'مرتجعة'},TY={sale:'بيع في المحل',flexy:'ربح الفليكسي',cogs:'رأس مال السلع المباعة',salary:'أجور العمال',ads:'سبونسور وترويج',rent:'كراء',bills:'فواتير',ship:'توصيل وتغليف',loss:'خسارة مرتجع',other:'مصاريف أخرى'};
+let tab='home',F=null,loading=false;
+const iso=x=>new Date(x-new Date(x).getTimezoneOffset()*6e4).toISOString().slice(0,10),money=v=>Math.round(v).toLocaleString('en')+' DA',num=t=>String(t).replace(/\D/g,'').replace(/^213/,'0');
+const bad=o=>o.status!='back'&&D.orders.some(x=>x.status=='back'&&num(x.phone)==num(o.phone));
+const income=x=>x.type=='sale'||x.type=='flexy';
+function calc(pre){const o=D.orders.filter(x=>x.status=='got'&&iso(x.created_at).startsWith(pre)).reduce((a,x)=>a+ +x.total,0),f=F||[],s=o+f.filter(x=>x.d.startsWith(pre)&&income(x)).reduce((a,x)=>a+ +x.amount,0),c=f.filter(x=>x.d.startsWith(pre)&&!income(x)).reduce((a,x)=>a+ +x.amount,0);return{s,c,net:s-c}}
+const card=o=>`<div class="glass o ${bad(o)?'bad':o.status}" onclick="A.open(${o.id})"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg><div><b>${e(o.wilaya)}</b></div><small>${e(o.name)}<br>${ST[o.status]}${bad(o)?'<br>⚠️ أرجع طلبية من قبل':''}</small></div>`;
+const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<p>لا توجد طلبيات.</p>';
+const kp=a=>`<div class="grid">${a.map(([l,v])=>`<div class="k">${l}<b>${v}</b></div>`).join('')}</div>`;
+let month=iso(Date.now()).slice(0,7);
+const P={
+home(){const n=D.orders.length,c=s=>D.orders.filter(o=>o.status==s).length,g=c('got')*100/(n||1),b=c('back')*100/(n||1);
+return kp([['عدد الطلبيات',n],['لم تتأكد',c('wait')],['مؤكدة',c('ok')]])+`<div class="glass" style="margin:10px 0;text-align:center"><div class="pie" style="background:conic-gradient(#4fd68a 0 ${g}%,#ff4d5e 0 ${g+b}%,#e8c46a 0)"></div><span style="color:#4fd68a">مستلمة ${Math.round(g)}%</span> | <span style="color:#ff7b87">مرتجعة ${Math.round(b)}%</span> | <span style="color:#e8c46a">لم تصل ${n?Math.round(100-g-b):0}%</span></div><button onclick="A.tab('orders')">الطلبيات المؤكدة وكل الزبائن</button><h3>آخر الطلبيات</h3>`+grid(D.orders.slice(0,6))},
+orders(){return grid(D.orders)},
+fin(){const s=calc(month),[y,m]=month.split('-').map(Number),pm=iso(new Date(y,m-2,15)).slice(0,7),p=calc(pm),diff=p.net?Math.round((s.net-p.net)*100/Math.abs(p.net)):null;
+return `<input type="month" value="${month}" onchange="A.month(this.value)">`+kp([['المداخيل',money(s.s)],['المصاريف',money(s.c)],['صافي الربح',money(s.net)],['عن الشهر السابق',diff===null?'لا مقارنة':(diff>=0?'▲ تقدم ':'▼ تراجع ')+Math.abs(diff)+'%']])+`<form class="glass" onsubmit="A.add(event)"><input name="d" type="date" required value="${iso(Date.now())}"><select name="type">${Object.entries(TY).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><input name="amount" type="number" min="0" step="any" required placeholder="المبلغ DA"><input name="note" placeholder="ملاحظة / اسم العامل"><button>تسجيل</button></form><table>${(F||[]).filter(x=>x.d.startsWith(month)).map(x=>`<tr><td>${x.d}</td><td>${TY[x.type]||e(x.type)}<br><small>${e(x.note)}</small></td><td>${money(x.amount)}</td><td><button onclick="A.del(${x.id})">حذف</button></td></tr>`).join('')}</table>`},
+cal(){const[y,m]=month.split('-').map(Number);return `<input type="month" value="${month}" onchange="A.month(this.value)"><div class="cal">${'<span></span>'.repeat(new Date(y,m-1,1).getDay())}${Array.from({length:new Date(y,m,0).getDate()},(_,i)=>{const k=month+'-'+String(i+1).padStart(2,'0'),v=calc(k);return`<button onclick="A.day('${k}')">${i+1}${v.s||v.c?`<br><small style="color:${v.net<0?'#ff7b87':'#4fd68a'}">${Math.round(v.net)}</small>`:''}</button>`}).join('')}</div>`}};
+const dialog=h=>{$('dg').innerHTML=h+'<br><button onclick="this.closest(\'dialog\').close()">إغلاق</button>';if(!$('dg').open)$('dg').showModal()};
+async function fin(){if(loading)return;loading=true;try{F=await api('/rest/v1/finance?select=*&order=d.desc')}catch(x){console.error(x);F=[];alert('تعذر تحميل المالية')}loading=false;render()}
+window.A={
+tab(t){tab=t;render()},month(v){if(v){month=v;render()}},
+refresh(){F=null;load()},
+open(id){const o=D.orders.find(x=>x.id==id);dialog(`<h3>${e(o.name)}</h3>${bad(o)?'<p style="color:#ff7b87">⚠️ تنبيه: هذا الرقم أرجع طلبية من قبل</p>':''}<p><a href="tel:${num(o.phone)}">📞 ${e(o.phone)}</a><br>${e(o.wilaya)}، ${e(o.address)}<br>التوصيل: ${e(o.delivery)}</p><p>${o.items.map(x=>e(x.name)+' × '+x.n).join('<br>')}<br><b>${money(o.total)}</b></p>${Object.entries(ST).map(([k,v])=>`<button ${k==o.status?'disabled':''} onclick="A.set(${o.id},'${k}')">${v}</button>`).join('')}`)},
+async set(id,status){try{await api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:{status}});D.orders.find(x=>x.id==id).status=status;render();A.open(id)}catch(x){console.error(x);alert('لم يتم الحفظ')}},
+async add(ev){ev.preventDefault();const b=ev.target.querySelector('button');b.disabled=true;try{await api('/rest/v1/finance',{method:'POST',body:Object.fromEntries(new FormData(ev.target))});await fin()}catch(x){console.error(x);b.disabled=false;alert('لم يتم الحفظ')}},
+async del(id){if(!confirm('تأكيد الحذف؟'))return;try{await api('/rest/v1/finance?id=eq.'+id,{method:'DELETE'});await fin()}catch(x){console.error(x);alert('لم يتم الحذف')}},
+day(k){const v=calc(k),o=D.orders.filter(x=>iso(x.created_at)==k);dialog(`<h3>${k}</h3><p>المداخيل: ${money(v.s)}<br>المصاريف: ${money(v.c)}<br><b>النتيجة: ${money(v.net)}</b></p><h4>الزبائن (${o.length})</h4>${o.map(x=>`<button onclick="A.open(${x.id})">${e(x.name)} - ${e(x.wilaya)}</button>`).join('')}`)}};
+V.admin=()=>{if(!auth)return old();if(F===null)fin();return`<div class="adm"><div class="tabs">${[['home','الرئيسية'],['orders','الطلبيات'],['fin','المالية'],['cal','التاريخ'],['manage','المنتجات والإعدادات']].map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="A.tab('${k}')">${l}</button>`).join('')}<button onclick="A.refresh()">تحديث</button></div>${tab=='manage'?old():P[tab]()}</div>`};
+render();
+})();
+</script>
+</body></html>
